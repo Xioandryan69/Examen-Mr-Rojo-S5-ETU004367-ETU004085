@@ -45,16 +45,25 @@ function demande(): array
         $erreur['arrivee'] = 'La date d\'arrivée ne peut pas être dans le passé.';
     }
 
-    // Verification de date de depart si c'est deja passe
-    if (Dates::lire((string) $d->depart) < new DateTime()) {
-        $erreur['depart'] = 'La date de départ ne peut pas être dans le passé.';
+    // Verification de date de depart si c'est est avant la date d'arrivee
+    if (Dates::lire((string) $d->depart) < Dates::lire((string) $d->arrivee)) {
+        $erreur['depart'] = 'La date de départ ne peut pas être avant la date d\'arrivée.';
     }
 
     // Verification de la capacite du bungalow selectionne
     if (!verifierCapacite((int) $d->id_bungalow, (int) $d->adultes, (int) $d->enfants)) {
         $erreur['capacite'] = 'Le nombre total d\'adultes et d\'enfants dépasse la capacité du bungalow sélectionné.';
     }
-    
+
+    // Verification dn séjour dure **30 nuits au plus**. Il faut **au moins un adulte**.
+    $ecart = Dates::ecartJours((string) $d->arrivee, (string) $d->depart);
+    if ($ecart > 30) {
+        $erreur['duree'] = 'Un séjour ne peut pas durer plus de 30 nuits.';
+    }
+    if ((int) $d->adultes < 1) {
+        $erreur['adultes'] = 'Il faut au moins un adulte pour un séjour.';
+    }
+    if ((int) $d->enfants < 0) {
     return [
         'id_bungalow' => (int) $d->id_bungalow,
         'nom_client' => trim((string) $d->nom_client),
