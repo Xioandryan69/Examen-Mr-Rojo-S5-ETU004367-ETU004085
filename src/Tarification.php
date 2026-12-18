@@ -22,7 +22,7 @@ class Tarification
         SELECT COUNT(*)
         FROM reservation
         WHERE LOWER(TRIM(email)) = LOWER(TRIM(:email))
-          AND statut = '''CONFIRMEE'''
+          AND statut = 'CONFIRMEE'
           AND depart <= :jour
         SQL;
 
