@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\Dates;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -32,6 +33,23 @@ function page(array $extra = []): void
 function demande(): array
 {
     $d = Flight::request()->data;
+    $erreur [] = array();
+
+    // il faut verifier les 2 dates si c'est des vraies dates au format AAAA-MM-JJ
+    if (Dates::lire((string) $d->arrivee) === null || Dates::lire((string) $d->depart) === null) {
+        $erreur['format'] = 'Les dates doivent être au format AAAA-MM-JJ.';
+    }
+
+    // Verification de date d'arrive si c'est deja passe
+    if (Dates::lire((string) $d->arrivee) < new DateTime()) {
+        $erreur['arrivee'] = 'La date d\'arrivée ne peut pas être dans le passé.';
+    }
+
+    // Verification de date de depart si c'est deja passe
+    if (Dates::lire((string) $d->depart) < new DateTime()) {
+        $erreur['depart'] = 'La date de départ ne peut pas être dans le passé.';
+    }
+    
     return [
         'id_bungalow' => (int) $d->id_bungalow,
         'nom_client' => trim((string) $d->nom_client),
@@ -40,6 +58,11 @@ function demande(): array
         'depart' => (string) $d->depart,
         'adultes' => (int) $d->adultes,
         'enfants' => (int) $d->enfants,
+
+        'message' => $erreur !== [] ? [
+            'type' => 'erreur',
+            'texte' => 'Des erreurs sont survenues dans le formulaire.'
+        ] : null
     ];
 }
 
@@ -51,6 +74,8 @@ function jourDuFormulaire(): string
 }
 
 Flight::route('GET /', fn () => page());
+Flight::route('POST /devis', fn () => page(['saisie' => demande()]));
+
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /devis          calcule et affiche le devis, ou les refus
