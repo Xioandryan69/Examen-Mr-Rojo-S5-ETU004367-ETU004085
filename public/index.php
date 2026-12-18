@@ -49,6 +49,11 @@ function demande(): array
     if (Dates::lire((string) $d->depart) < new DateTime()) {
         $erreur['depart'] = 'La date de départ ne peut pas être dans le passé.';
     }
+
+    // Verification de la capacite du bungalow selectionne
+    if (!verifierCapacite((int) $d->id_bungalow, (int) $d->adultes, (int) $d->enfants)) {
+        $erreur['capacite'] = 'Le nombre total d\'adultes et d\'enfants dépasse la capacité du bungalow sélectionné.';
+    }
     
     return [
         'id_bungalow' => (int) $d->id_bungalow,
@@ -64,6 +69,17 @@ function demande(): array
             'texte' => 'Des erreurs sont survenues dans le formulaire.'
         ] : null
     ];
+}
+
+function verifierCapacite(int $id_bungalow, int $adultes, int $enfants): bool
+{
+    $db = Base::ouvrir();
+    $bungalow = $db->query('SELECT capacite FROM bungalow WHERE id = ?', $id_bungalow)->fetch();
+    if (!$bungalow) {
+        return false; // Bungalow non trouvé
+    }
+    $capacite = (int) $bungalow['capacite'];
+    return ($adultes + $enfants) <= $capacite;
 }
 
 /** Date du jour du formulaire (simulation). Par défaut : la vraie date du jour. */
