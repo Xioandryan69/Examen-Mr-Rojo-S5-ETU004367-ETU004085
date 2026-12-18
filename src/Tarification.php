@@ -1,6 +1,8 @@
 <?php 
 namespace Bungalows;
 
+
+
 class Tarification{
     public static function pctLongueDuree(int $nbNuits): int
 {
