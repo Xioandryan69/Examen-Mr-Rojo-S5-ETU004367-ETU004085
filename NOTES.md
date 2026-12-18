@@ -1,7 +1,7 @@
 # Notes du binôme
 
-**Binôme :** RANDRIAMAHEFA Jean Pierre (A, ETU004085) et Ny Avo Andrianandrainy (B, ETU004367)
-**Groupe / classe :** À renseigner
+**Binôme :** RANDRIAMAHEFA Jean Pierre (Personne A, ETU004085) et Ny Avo Andrianandrainy (Personne B, ETU004367)
+**Groupe / classe :** PROM 18 , Groupe A
 
 ## Répartition du travail
 
