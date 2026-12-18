@@ -1,7 +1,7 @@
 # Notes du binôme
 
-**Binôme :** Prénom NOM (A) et Prénom NOM (B)
-**Groupe / classe :A**
+**Binôme :** RANDRIAMAHEFA Jean Pierre (A, ETU004085) et Ny Avo Andrianandrainy (B, ETU004367)
+**Groupe / classe :** À renseigner
 
 ## Répartition du travail
 
@@ -13,17 +13,26 @@
 
 ## Architecture choisie
 
-Classes créées dans `src/` et rôle de chacune (une ligne par classe).
+- `Base` : ouvre la base SQLite, crée les tables/données de départ et installe le déclencheur du bonus B.
+- `Dates` : valide les dates, calcule les écarts et énumère les nuits.
+- `Disponibilite` : détecte les conflits de réservations/fermetures et recherche la prochaine arrivée libre (bonus A).
+- `Saison` : retourne le coefficient saisonnier d'une nuit (R5).
+- `Tarification` : calcule le prix d'une nuit, les remises, la taxe et l'acompte (R6, R8–R12).
+- `Sejour` : détermine le nombre minimal de nuits (R7).
+- `ReservationService` : enregistre et annule une réservation en transaction (R13–R15). La route `POST /reserver` reste à relier dans `public/index.php` (partie B).
 
 ## Cas limites repérés (au moins 5)
 
-| N° | Exigence | Cas limite                                                 | Décision prise                                                     | Comment vérifié                                              |
-| --- | -------- | ---------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 1   | R1       | Date simulée invalide ou date impossible (`2027-02-30`) | Refus immédiat sans cumuler les autres règles                     | `Dates::lire()` + contrôle dans `validerDemandeNiveau1()` |
-| 2   | R2       | Départ le jour J et arrivée le jour J (ou fermeture)     | Accepté si bornes strictes (`<` et `>`)                        | Requêtes SQL dans `Disponibilite` + jeux d'essai            |
-| 3   | R3       | Nombre impair d'enfants (ex. 1 ou 5 enfants)               | Arrondi supérieur `intdiv(enfants + 1, 2)`                       | Calcul de capacité dans `verifierCapacite()`                |
-| 4   | R9–R10  | Client fidèle en haute saison ou remise égale            | Fidélité exclue en haute saison ; durée prioritaire à égalité | Cas C, D, D2, E dans `Tarification`                          |
-| 5   | R12–R14 | Arrivée < 7 jours ou haute saison sur la nuit d'arrivée  | Acompte = net entier ; seuils d'annulation doublés                 | Cas G et jeux d'annulation R13–R14                            |
+| N° | Exigence | Cas limite | Décision prise | Comment vérifié |
+|---|---|---|---|---|
+| 1 | R1 | Date de séjour impossible ou date simulée invalide | Refuser avec un seul message de date, avant les autres règles | Relecture du contrôle; essai fonctionnel à exécuter |
+| 2 | R2 | Départ et arrivée le même jour | Ne pas considérer les nuits comme chevauchantes | Relecture de la condition; essai fonctionnel à exécuter |
+| 3 | R3 | Vanille : 2 adultes et 5 enfants | Refuser : `2 + ceil(5/2) = 5` places pour une capacité de 4 | Calcul relu dans le contrôle; essai fonctionnel à exécuter |
+| 4 | R4 | Séjour de plus de 30 nuits et aucun adulte | Afficher ensemble les deux refus cumulables | Relecture des conditions; essai fonctionnel à exécuter |
+| 5 | R5–R6 | Nuit du 14/07 versus 15/07; vendredi de haute saison | Appliquer les bornes inclusives et multiplier saison par week-end | Valeurs calculées à la main; tests de tarification à exécuter |
+| 6 | R7 | 24→27 décembre et 20→23 décembre | Refuser le premier (3 nuits, minimum 5); accepter le second (3 nuits, minimum 3) | Relecture des nuits testées; essai fonctionnel à exécuter |
+| 7 | R13–R14 | Annulation 13 jours avant une arrivée haute saison | Appliquer 70 %, car les seuils doublés rendent le palier 4–13 jours applicable | Valeur vérifiée dans la table; test d'annulation à exécuter |
+| 8 | Bonus A–B | Recherche avec réservations/fermetures; insertion chevauchante directe | Trouver Ylang le 16/01, Vanille le 08/03; bloquer l'insertion qui chevauche | Vérifiés sur une base SQLite en mémoire |
 
 ## Table de décision de l'annulation
 
@@ -50,6 +59,41 @@ La haute saison est déterminée par la nuit d'arrivée seulement. La pénalité
 
 À vérifier également : identifiant inconnu, réservation déjà annulée et date d'annulation égale ou postérieure au départ doivent être refusés.
 
+## Bonus A : prochaine arrivée libre
+
+La recherche teste les dates d'arrivée de la date de départ choisie (incluse) jusqu'à son anniversaire l'année suivante (exclu). Pour chaque date candidate, elle vérifie toutes les nuits demandées avec la règle de disponibilité existante; le départ peut donc tomber après la fin de l'horizon.
+
+| Bungalow | Nuits | Début de recherche | Première arrivée attendue |
+|---|---:|---|---|
+| Ylang | 2 | 13/01/2027 | 16/01/2027 |
+| Vanille | 2 | 28/02/2027 | 08/03/2027 |
+
+Ces exemples couvrent les réservations existantes et la période de fermeture. Vérifiés en mémoire : Ylang retourne `2027-01-16`, Vanille retourne `2027-03-08`.
+
+## Bonus B : déclencheur anti-chevauchement
+
+`Base::ouvrir()` installe `bonus-declencheur.sql`, y compris si la base SQLite existait déjà. Après avoir ouvert l'application une fois (ou exécuté le fichier du déclencheur manuellement), ces deux insertions directes illustrent le contrôle :
+
+```sql
+INSERT INTO reservation (
+    id_bungalow, nom_client, email, arrivee, depart, adultes, enfants,
+    statut, net, taxe, verse, cree_le
+) VALUES (
+    1, 'Test bonus', 'bonus@exemple.mg', '2027-04-01', '2027-04-03', 1, 0,
+    'CONFIRMEE', 250000, 4000, 75000, '2026-12-18'
+);
+
+INSERT INTO reservation (
+    id_bungalow, nom_client, email, arrivee, depart, adultes, enfants,
+    statut, net, taxe, verse, cree_le
+) VALUES (
+    1, 'Test chevauchement', 'chevauchement@exemple.mg',
+    '2027-04-02', '2027-04-04', 1, 0, 'CONFIRMEE', 250000, 4000, 75000,
+    '2026-12-18'
+);
+```
+
+La première insertion passe; la seconde doit être refusée avec `CHEVAUCHEMENT` (vérifié sur une base en mémoire). Le déclencheur ne rend pas `BEGIN IMMEDIATE` inutile : il protège la contrainte au niveau de la base, tandis que la transaction protège la séquence applicative de vérification puis d'enregistrement et permet son annulation atomique.
 
 ## Réponses aux questions
 
@@ -63,6 +107,8 @@ La haute saison est déterminée par la nuit d'arrivée seulement. La pénalité
 
 ## Bogue le plus instructif
 
-Symptôme : la validation ou l'annulation pouvait être contournée si la date simulée n'était pas contrôlée strictement.
-Cause : faire confiance à une chaîne de date non vérifiée ou mélanger logique métier et requête SQL.
-Correction : valider systématiquement avec `Dates::lire()` et isoler les écritures dans `ReservationService` avec `BEGIN IMMEDIATE`, `COMMIT` et `ROLLBACK`.
+1. **Symptôme :** une demande passée pouvait être acceptée si la date simulée était mal formée.
+2. **Cause :** le contrôle d'arrivée passée était ignoré lorsque la lecture de cette date retournait `null`.
+3. **Correction :** valider la date simulée explicitement et retourner un refus avant les autres contrôles.
+4. **Vérification :** l'analyse PHP ne signale rien sur le contrôle ajouté; l'essai fonctionnel de cette date invalide reste à exécuter.
+5. **Leçon :** une entrée de date invalide ne doit jamais désactiver silencieusement une règle métier.

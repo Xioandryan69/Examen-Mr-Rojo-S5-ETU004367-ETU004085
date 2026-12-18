@@ -11,7 +11,6 @@ use Bungalows\ReservationService;
 use Bungalows\Saison;
 use Bungalows\Sejour;
 use Bungalows\Tarification;
-use PDO;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -25,10 +24,13 @@ Flight::set('flight.views.path', __DIR__ . '/../app/views');
 function page(array $extra = []): void
 {
     $db = Base::ouvrir();
+    $jour = jourDuFormulaire();
     Flight::render('accueil', $extra + [
         'bungalows' => $db->query('SELECT * FROM bungalow ORDER BY id')->fetchAll(),
         'reservations' => $db->query('SELECT r.*, b.nom AS bungalow FROM reservation r JOIN bungalow b ON b.id = r.id_bungalow ORDER BY r.arrivee, r.id')->fetchAll(),
-        'jour' => jourDuFormulaire(),
+        'jour' => $jour,
+        'recherche_libre' => ['id_bungalow' => 1, 'nuits' => 1, 'debut' => $jour],
+        'recherche_libre_resultat' => null,
         'saisie' => [],
         'resultat' => null,
         'message' => null,
@@ -230,6 +232,41 @@ Flight::route('POST /devis', function (): void {
     ]);
 });
 //   POST /reserver       enregistre la réservation
+
+Flight::route('POST /prochaine-libre', function (): void {
+    $donnees = Flight::request()->data;
+    $idBungalow = filter_var((string) $donnees->id_bungalow, FILTER_VALIDATE_INT);
+    $nbNuits = filter_var((string) $donnees->nuits, FILTER_VALIDATE_INT);
+    $debutRecherche = (string) $donnees->debut;
+    $recherche = [
+        'id_bungalow' => is_int($idBungalow) ? $idBungalow : 0,
+        'nuits' => is_int($nbNuits) ? $nbNuits : 1,
+        'debut' => $debutRecherche,
+    ];
+
+    try {
+        if (!is_int($idBungalow) || !is_int($nbNuits)) {
+            throw new \InvalidArgumentException('Bungalow et nombre de nuits doivent être des nombres entiers.');
+        }
+
+        $arriveeLibre = Disponibilite::prochaineArriveeLibre(
+            Base::ouvrir(),
+            $idBungalow,
+            $nbNuits,
+            $debutRecherche
+        );
+        $resultatRecherche = $arriveeLibre === null
+            ? ['type' => 'erreur', 'texte' => 'Aucune arrivée libre dans l\'horizon d\'un an.']
+            : ['type' => 'ok', 'texte' => 'Prochaine arrivée libre : ' . $arriveeLibre . '.'];
+    } catch (\DomainException | \InvalidArgumentException $e) {
+        $resultatRecherche = ['type' => 'erreur', 'texte' => $e->getMessage()];
+    }
+
+    page([
+        'recherche_libre' => $recherche,
+        'recherche_libre_resultat' => $resultatRecherche,
+    ]);
+});
 
 Flight::route('POST /annuler/@id', function ($id): void {
     $jour = jourDuFormulaire();

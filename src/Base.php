@@ -20,6 +20,7 @@ final class Base
             $db->exec(file_get_contents(self::RACINE . '/schema.sql'));
             $db->exec(file_get_contents(self::RACINE . '/seed.sql'));
         }
+        self::installerDeclencheur($db);
         return $db;
     }
 
@@ -28,7 +29,20 @@ final class Base
     {
         $db = self::connexion('sqlite::memory:');
         $db->exec(file_get_contents(self::RACINE . '/schema.sql'));
+        self::installerDeclencheur($db);
         return $db;
+    }
+
+    private static function installerDeclencheur(PDO $db): void
+    {
+        $existant = $db->query(
+            "SELECT 1 FROM sqlite_master
+             WHERE type = 'trigger' AND name = 'reservation_confirmee_sans_chevauchement'"
+        )->fetchColumn();
+
+        if ($existant === false) {
+            $db->exec(file_get_contents(self::RACINE . '/bonus-declencheur.sql'));
+        }
     }
 
     private static function connexion(string $dsn): PDO
