@@ -15,12 +15,13 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 ## Journal
 
-| N°  | Date et heure           | Niveau | Tâche réalisée            | Hash du commit | Jeu d'essai vérifié | Remarque                              |
-| --- | ----------------------- | ------ | ------------------------- | -------------- | ------------------- | ------------------------------------- |
-| 0   | *(exemple)* 18/12 10h50 | 1      | Contrôle de capacité (R3) | `a1b2c3d`      | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1   | 18/12 12h46             | 1      | R1                        | 0922143        |                     |                                       |
-| 2   | 18/12 13:04             | 1      | R3                        | a15d38b        |                     |                                       |
-| 3   | 18/12                   | 1      | R4                        | 97c52cb        |                     |                                       |
+| N°  | Date et heure           | Niveau | Tâche réalisée             | Hash du commit | Jeu d'essai vérifié                     | Remarque                                      |
+| --- | ----------------------- | ------ | -------------------------- | -------------- | --------------------------------------- | --------------------------------------------- |
+| 0   | *(exemple)* 18/12 10h50 | 1      | Contrôle de capacité (R3)  | `a1b2c3d`      | Vanille 2/5 : refus                     | Oubli de l'arrondi supérieur, corrigé         |
+| 1   | 18/12 12h46             | 1      | R1                         | 0922143        |                                         |                                               |
+| 2   | 18/12 13:04             | 1      | R3                         | a15d38b        |                                         |                                               |
+| 3   | 18/12                   | 1      | R4                         | 97c52cb        |                                         |                                               |
+| 4   | 18/12 14h05             | 2      | Saison et coefficient (R5) |                | Cas R5 non exécutés : bornes à vérifier | Coefficient par nuit selon le mois et le jour |
 
 ## Relectures croisées
 
