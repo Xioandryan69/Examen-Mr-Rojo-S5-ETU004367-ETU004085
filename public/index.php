@@ -7,6 +7,7 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\Disponibilite;
 use Bungalows\Dates;
+use Bungalows\Sejour;
 use PDO;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -139,8 +140,13 @@ Flight::route('POST /devis', function (): void {
     $validation = validerDemandeNiveau1($db, $saisie, $jour);
     $erreurs = $validation['erreurs'];
 
-    // R2 : uniquement si la demande est valide
+    // R7 et R2 : uniquement si la demande est valide
     if ($erreurs === [] && $validation['dates_ok']) {
+        $nuitsMinimales = Sejour::nuitsMinimales($saisie['arrivee'], $saisie['depart']);
+        if (Dates::ecartJours($saisie['arrivee'], $saisie['depart']) < $nuitsMinimales) {
+            $erreurs[] = "Séjour trop court : cette période exige au moins $nuitsMinimales nuits.";
+        }
+
         if (!Disponibilite::estDisponible($db, $saisie['id_bungalow'], $saisie['arrivee'], $saisie['depart'])) {
             $erreurs[] = 'Bungalow indisponible sur cette période.';
         }
