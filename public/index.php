@@ -264,4 +264,120 @@ Flight::route('POST /annuler/@id', function ($id): void {
     }
 });
 
+Flight::route('POST /reserver', function (): void {
+    $db = Base::ouvrir();
+    $saisie = demande();
+    $jour = jourDuFormulaire();
+    $validation = validerDemandeNiveau1($db, $saisie, $jour);
+    $erreurs = $validation['erreurs'];
+
+    if ($saisie['nom_client'] === '') {
+        $erreurs[] = 'Le nom du client est obligatoire pour réserver.';
+    }
+
+    if ($erreurs === [] && $validation['dates_ok']) {
+        $nuitsMinimales = Sejour::nuitsMinimales($saisie['arrivee'], $saisie['depart']);
+        if (Dates::ecartJours($saisie['arrivee'], $saisie['depart']) < $nuitsMinimales) {
+            $erreurs[] = "Séjour trop court : cette période exige au moins $nuitsMinimales nuits.";
+        }
+
+        if (!Disponibilite::estDisponible($db, $saisie['id_bungalow'], $saisie['arrivee'], $saisie['depart'])) {
+            $erreurs[] = 'Bungalow indisponible sur cette période.';
+        }
+    }
+
+    $stmt = $db->prepare('SELECT nom, prix_base FROM bungalow WHERE id = :id');
+    $stmt->execute([':id' => $saisie['id_bungalow']]);
+    $bungalow = $stmt->fetch();
+
+    if ($erreurs === [] && $bungalow === false) {
+        $erreurs[] = 'Bungalow inexistant.';
+    }
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+            'message' => [
+                'type' => 'erreur',
+                'texte' => 'Réservation refusée.',
+            ],
+        ]);
+        return;
+    }
+
+    $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
+    $nbNuits = count($nuits);
+    $sousTotal = 0;
+    $aHauteSaison = false;
+
+    foreach ($nuits as $nuit) {
+        if (Saison::coefficient($nuit) === 150) {
+            $aHauteSaison = true;
+        }
+        $sousTotal += Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
+    }
+
+    $pctLongue = Tarification::pctLongueDuree($nbNuits);
+    $pctFidelite = $saisie['email'] !== ''
+        ? Tarification::pctFidelite($db, $saisie['email'], $jour, $aHauteSaison)
+        : 0;
+    $remise = Tarification::calculerRemise($sousTotal, $pctLongue, $pctFidelite);
+    $net = $sousTotal - $remise['montant'];
+    $taxe = Tarification::calculerTaxe($saisie['adultes'], $nbNuits);
+    $acompte = Tarification::calculerAcompte($net, $jour, $saisie['arrivee']);
+
+    try {
+        $idReservation = ReservationService::reserverEnTransaction($db, [
+            'id_bungalow' => $saisie['id_bungalow'],
+            'nom_client'  => $saisie['nom_client'],
+            'email'       => $saisie['email'],
+            'arrivee'     => $saisie['arrivee'],
+            'depart'      => $saisie['depart'],
+            'adultes'     => $saisie['adultes'],
+            'enfants'     => $saisie['enfants'],
+            'net'         => $net,
+            'taxe'        => $taxe,
+            'verse'       => $acompte,
+            'cree_le'     => $jour,
+        ]);
+
+        page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'message' => [
+                'type' => 'ok',
+                'texte' => sprintf(
+                    'Réservation #%d confirmée. Net : %d Ar ; taxe : %d Ar ; acompte versé : %d Ar.',
+                    $idReservation,
+                    $net,
+                    $taxe,
+                    $acompte
+                ),
+            ],
+        ]);
+    } catch (\Throwable $e) {
+        page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'resultat' => [
+                'erreurs' => [$e->getMessage()],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+            'message' => [
+                'type' => 'erreur',
+                'texte' => 'Impossible d\'enregistrer la réservation.',
+            ],
+        ]);
+    }
+});
+
 Flight::start();
