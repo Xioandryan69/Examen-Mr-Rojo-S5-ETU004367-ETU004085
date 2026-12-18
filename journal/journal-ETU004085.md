@@ -21,7 +21,8 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 1   | 18/12 12h46             | 1      | R1                         | 0922143        |                                         |                                               |
 | 2   | 18/12 13:04             | 1      | R3                         | a15d38b        |                                         |                                               |
 | 3   | 18/12                   | 1      | R4                         | 97c52cb        |                                         |                                               |
-| 4   | 18/12 14h05             | 2      | Saison et coefficient (R5) |                | Cas R5 non exécutés : bornes à vérifier | Coefficient par nuit selon le mois et le jour |
+| 4   | 18/12 14h05             | 2      | Saison et coefficient (R5) | f5951eb        | Cas R5 non exécutés : bornes à vérifier | Coefficient par nuit selon le mois et le jour |
+| 5   | 18/12 14h11             | 2      | Majoration du week-end (R6) | à renseigner après commit | À exécuter : Vanille 4/02, 5/02 et 16/07 | Calcul entier avec arrondi à l'ariary |
 
 ## Relectures croisées
 

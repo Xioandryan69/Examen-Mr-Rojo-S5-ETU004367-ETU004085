@@ -23,7 +23,8 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | 2 | | | | | | | |
 | 3 | | | | | | | |
 | 4 | 18/12 13h00 | Copilot SDK | Ajuster le commentaire sur le format de retour de `demande()` | Rejetée et annulée | La proposition `@return` a été annulée après correction de la demande | Aucun changement conservé, aucun commit | — |
-| 5 | 18/12 14h05 | Copilot SDK | Implémenter la détermination de la saison (R5) et noter le travail dans les journaux | Adaptée | Ajout de `Saison::coefficient()` et consignation dans les deux journaux | Analyse PHP sans erreur ; cas R5 non exécutés | à renseigner après commit |
+| 5 | 18/12 14h05 | Copilot SDK | Implémenter la détermination de la saison (R5) et noter le travail dans les journaux | Adaptée | Ajout de `Saison::coefficient()` et consignation dans les deux journaux | Analyse PHP sans erreur ; cas R5 non exécutés | f5951eb |
+| 6 | 18/12 14h11 | Copilot SDK | Implémenter le calcul du prix de nuit avec la majoration de week-end (R6) | Adaptée | Ajout de `Tarification::prixNuit()` et consignation dans les deux journaux | Diagnostics PHP sans problème ; exemples R6 calculés manuellement, non exécutés | à renseigner après commit |
 
 ## Bilan personnel (trois à cinq lignes)
 
