@@ -30,16 +30,16 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 À la fin de chaque niveau, relisez le code de votre binôme et notez ici une remarque.
 
-| Niveau | Hash relu | Remarque faite à l'autre | Suite donnée (hash) |
-| ------ | --------- | ------------------------- | -------------------- |
-| 1      |           |                           |                      |
-| 2      |           |                           |                      |
-| 3      |           |                           |                      |
+| Niveau | Hash relu | Remarque faite à l'autre         | Suite donnée (hash) |
+| ------ | --------- | --------------------------------- | -------------------- |
+| 1      |           |                                   |                      |
+| 2      | 58fa864   | on est a cote mandeha ilay code  |                      |
+| 3      |           |                                   |                      |
 
 ## Étiquettes de fin de niveau posées par moi
 
-| Niveau | Étiquette Git | Hash     |
-| ------ | -------------- | -------- |
-| 1      | `niveau-1`   |          |
-| 2      | `niveau-2`   | 5ee76da  |
-| 3      | `niveau-3`   |          |
+| Niveau | Étiquette Git | Hash            |
+| ------ | -------------- | --------------- |
+| 1      | `niveau-1`   |                 |
+| 2      | `niveau-2`   | 5ee76da58fa864  |
+| 3      | `niveau-3`   |                 |
