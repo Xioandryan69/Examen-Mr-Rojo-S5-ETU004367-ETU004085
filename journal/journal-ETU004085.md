@@ -15,32 +15,33 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 ## Journal
 
-| N°  | Date et heure           | Niveau | Tâche réalisée                    | Hash du commit | Jeu d'essai vérifié                       | Remarque                                      |
-| --- | ----------------------- | ------ | --------------------------------- | -------------- | ----------------------------------------- | --------------------------------------------- |
-| 0   | *(exemple)* 18/12 10h50 | 1      | Contrôle de capacité (R3)         | `a1b2c3d`      | Vanille 2/5 : refus                       | Oubli de l'arrondi supérieur, corrigé         |
-| 1   | 18/12 12h46             | 1      | R1                                | 0922143        |                                           |                                               |
-| 2   | 18/12 13:04             | 1      | R3                                | a15d38b        |                                           |                                               |
-| 3   | 18/12                   | 1      | R4                                | 97c52cb        |                                           |                                               |
-| 4   | 18/12 14h05             | 2      | Saison et coefficient (R5)        | f5951eb        | Cas R5 non exécutés : bornes à vérifier   | Coefficient par nuit selon le mois et le jour |
-| 5   | 18/12 14h11             | 2      | Majoration du week-end (R6)       | cbf2641        | À exécuter : Vanille 4/02, 5/02 et 16/07  | Calcul entier avec arrondi à l'ariary         |
-| 6   | 18/12 14h18             | 2      | Durée minimale du séjour (R7)     | ea5a424        | À exécuter : 24→27/12, 14→16/07, 20→23/12 | Priorité Noël, puis haute saison, puis basse  |
-| 7   | 18/12 14h56             | 3      | Annulation et pénalités (R13–R14) | d394585        | Jeux d'annulation de l'énoncé à exécuter  | Annulation logique, plafonds et arrondis      |
-| 8   | 18/12 15h11             | 1      | Relecture R1 : date simulée invalide | à renseigner après commit | Date simulée invalide : refus attendu | Évite de désactiver le contrôle d'arrivée passée |
+| N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
+|---:|---|---|---|---|---|---|
+| 1 | 18/12 12h44 | 1 | Validation des dates (R1) | `0922143` | À rejouer : date invalide, arrivée passée, départ non postérieur | Vérification des dates avant les autres règles |
+| 2 | 18/12 13h03 | 1 | Capacité (R3) | `a15d38b` | À rejouer : Vanille, 2 adultes et 5 enfants | Arrondi supérieur du nombre de places enfants |
+| 3 | 18/12 13h17 | 1 | Durée maximale et adulte minimum (R4) | `97c52cb` | À rejouer : plus de 30 nuits et 0 adulte | Les refus durée et adulte peuvent se cumuler |
+| 4 | 18/12 14h10 | 2 | Saison (R5) | `f5951eb` | Non exécuté : vérifier les bornes haute, moyenne et basse | Coefficient calculé pour chaque nuit |
+| 5 | 18/12 14h16 | 2 | Week-end et prix de nuit (R6) | `cbf2641` | À rejouer : Vanille les 4/02, 5/02 et 16/07 | Calcul entier avec arrondi à l'ariary |
+| 6 | 18/12 14h23 | 2 | Durée minimale du séjour (R7) | `ea5a424` | À rejouer : 24→27/12, 14→16/07 et 20→23/12 | Noël prioritaire sur les autres saisons |
+| 7 | 18/12 15h01 | 3 | Pénalité d'annulation (R13) | `d394585` | Non exécuté : cas Rakoto des 14, 7 et 5 jours | Pénalité sur le net, remboursement et reste dû |
+| 8 | 18/12 15h09 | 3 | Seuils haute saison (R14) | `af51950` | Non exécuté : cas Vanille des 28, 13, 4 et 3 jours | Seule la nuit d'arrivée détermine la saison |
+| 9 | 18/12 15h17 | 1 | Refus d'une date de simulation invalide | `bb0f685` | Non exécuté : date simulée invalide | Empêche de contourner le contrôle d'arrivée passée |
+| 10 | 18/12 15h23 | Bonus | Recherche libre et déclencheur SQL | À renseigner après commit | Base mémoire : Ylang→16/01, Vanille→08/03; conflit refusé | Recherche et déclencheur vérifiés |
 
 ## Relectures croisées
 
 À la fin de chaque niveau, relisez le code de votre binôme et notez ici une remarque.
 
-| Niveau | Hash relu | Remarque faite à l'autre | Suite donnée (hash) |
-|---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| Niveau | Hash relu   | Remarque faite à l'autre      | Suite donnée (hash) |
+| ------ | ----------- | ----------------------------- | ------------------- |
+| 1      | À compléter | Relecture croisée à consigner | À compléter         |
+| 2      | À compléter | Relecture croisée à consigner | À compléter         |
+| 3      | À compléter | Relecture croisée à consigner | À compléter         |
 
 ## Étiquettes de fin de niveau posées par moi
 
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
-| 1 | `niveau-1` | |
-| 2 | `niveau-2` | |
-| 3 | `niveau-3` | |
+| 1 | `niveau-1` | `c61f6ad` |
+| 2 | `niveau-2` | `5ee76da` |
+| 3 | `niveau-3` | `bb0f685` |

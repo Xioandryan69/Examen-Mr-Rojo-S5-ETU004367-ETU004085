@@ -1,6 +1,10 @@
 <?php
 namespace Bungalows;
+
+use DomainException;
+use InvalidArgumentException;
 use PDO;
+
 class Disponibilite
 {
     public static function compterConflitsReservations(PDO $db, int $idBungalow, string $arrivee, string $depart, ?int $ignorerReservationId = null): int
@@ -39,5 +43,40 @@ class Disponibilite
     public static function estDisponible(PDO $db, int $idBungalow, string $arrivee, string $depart, ?int $ignorerReservationId = null): bool
     {
         return self::compterConflits($db, $idBungalow, $arrivee, $depart, $ignorerReservationId) === 0;
+    }
+
+    public static function prochaineArriveeLibre(
+        PDO $db,
+        int $idBungalow,
+        int $nbNuits,
+        string $debutRecherche
+    ): ?string {
+        if ($idBungalow < 1) {
+            throw new InvalidArgumentException('Bungalow invalide.');
+        }
+        if ($nbNuits < 1 || $nbNuits > 30) {
+            throw new InvalidArgumentException('Le nombre de nuits doit être compris entre 1 et 30.');
+        }
+
+        $debut = Dates::lire($debutRecherche);
+        if ($debut === null) {
+            throw new InvalidArgumentException('La date de recherche doit être valide au format AAAA-MM-JJ.');
+        }
+
+        $stmt = $db->prepare('SELECT 1 FROM bungalow WHERE id = :id');
+        $stmt->execute([':id' => $idBungalow]);
+        if ($stmt->fetchColumn() === false) {
+            throw new DomainException('Bungalow inexistant.');
+        }
+
+        $finHorizon = $debut->modify('+1 year')->format('Y-m-d');
+        for ($arrivee = $debutRecherche; $arrivee < $finHorizon; $arrivee = Dates::ajouter($arrivee, 1)) {
+            $depart = Dates::ajouter($arrivee, $nbNuits);
+            if (self::estDisponible($db, $idBungalow, $arrivee, $depart)) {
+                return $arrivee;
+            }
+        }
+
+        return null;
     }
 }
