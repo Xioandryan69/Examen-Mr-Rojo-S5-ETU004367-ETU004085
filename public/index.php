@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\Disponibilite;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -50,10 +51,45 @@ function jourDuFormulaire(): string
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
-Flight::route('GET /', fn () => page());
+Flight::route('GET /', fn() => page());
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /devis          calcule et affiche le devis, ou les refus
+Flight::route('POST /devis', function (): void {
+    $db = Base::ouvrir();
+    $saisie = demande();
+    $jour = jourDuFormulaire();
+    $erreurs = [];
+
+    $stmt = $db->prepare('SELECT id FROM bungalow WHERE id = :id');
+    $stmt->execute([':id' => $saisie['id_bungalow']]);
+    if (!$stmt->fetchColumn()) {
+        $erreurs[] = 'Bungalow inexistant.';
+    }
+
+    // TODO (Personne A) : valider R1, R3, R4 dans $erreurs.
+    // Si dates valides et pas d'erreurs bloquantes :
+    if ($erreurs === [] && $saisie['arrivee'] !== '' && $saisie['depart'] !== '' && $saisie['depart'] > $saisie['arrivee']) {
+        if (!Disponibilite::estDisponible($db, $saisie['id_bungalow'], $saisie['arrivee'], $saisie['depart'])) {
+            $erreurs[] = 'Bungalow indisponible sur cette période.';
+        }
+    }
+
+    $resultat = $erreurs !== []
+        ? ['erreurs' => $erreurs, 'lignes' => [], 'detail' => [], 'reservable' => false]
+        : [
+            'erreurs' => [],
+            'lignes' => [['Disponibilité', 'Demande acceptable']],
+            'detail' => [],
+            'reservable' => false,
+        ];
+
+    page([
+        'saisie' => $saisie,
+        'jour' => $jour,
+        'resultat' => $resultat,
+    ]);
+});
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
