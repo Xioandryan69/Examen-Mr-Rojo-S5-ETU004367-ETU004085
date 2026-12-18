@@ -88,9 +88,15 @@ function validerDemandeNiveau1(PDO $db, array $saisie, string $jour): array
             'dates_ok' => false,
         ];
     }
+    if (Dates::lire($jour) === null) {
+        return [
+            'erreurs' => ['Date du jour invalide : utilisez le format AAAA-MM-JJ.'],
+            'dates_ok' => false,
+        ];
+    }
 
     $erreursDates = [];
-    if (Dates::lire($jour) !== null && $arrivee < $jour) {
+    if ($arrivee < $jour) {
         $erreursDates[] = 'La date d\'arrivée ne peut pas être dans le passé.';
     }
     if ($depart <= $arrivee) {
