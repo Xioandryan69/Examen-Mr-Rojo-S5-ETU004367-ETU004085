@@ -77,6 +77,18 @@ class Tarification
         $nuitsTaxables = min(max(0, $nbNuits), 7);
         return 2000 * max(0, $adultes) * $nuitsTaxables;
     }
+
+    public static function calculerAcompte(int $net, string $jour, string $arrivee): int
+    {
+        if ($net <= 0) {
+            return 0;
+        }
+        if (Dates::ecartJours($jour, $arrivee) < 7) {
+            return $net;
+        }
+        $milliers = intdiv($net * 30 + 999, 1000);
+        return min($net, $milliers * 1000);
+    }
 }
 
 ?>
