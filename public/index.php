@@ -7,6 +7,7 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\Disponibilite;
 use Bungalows\Dates;
+use PDO;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -34,37 +35,7 @@ function page(array $extra = []): void
 function demande(): array
 {
     $d = Flight::request()->data;
-    $erreur [] = array();
-
-    // il faut verifier les 2 dates si c'est des vraies dates au format AAAA-MM-JJ
-    if (Dates::lire((string) $d->arrivee) === null || Dates::lire((string) $d->depart) === null) {
-        $erreur['format'] = 'Les dates doivent être au format AAAA-MM-JJ.';
-    }
-
-    // Verification de date d'arrive si c'est deja passe
-    if (Dates::lire((string) $d->arrivee) < new DateTime()) {
-        $erreur['arrivee'] = 'La date d\'arrivée ne peut pas être dans le passé.';
-    }
-
-    // Verification de date de depart si c'est est avant la date d'arrivee
-    if (Dates::lire((string) $d->depart) < Dates::lire((string) $d->arrivee)) {
-        $erreur['depart'] = 'La date de départ ne peut pas être avant la date d\'arrivée.';
-    }
-
-    // Verification de la capacite du bungalow selectionne
-    if (!verifierCapacite((int) $d->id_bungalow, (int) $d->adultes, (int) $d->enfants)) {
-        $erreur['capacite'] = 'Le nombre total d\'adultes et d\'enfants dépasse la capacité du bungalow sélectionné.';
-    }
-
-    // Verification dn séjour dure **30 nuits au plus**. Il faut **au moins un adulte**.
-    $ecart = Dates::ecartJours((string) $d->arrivee, (string) $d->depart);
-    if ($ecart > 30) {
-        $erreur['duree'] = 'Un séjour ne peut pas durer plus de 30 nuits.';
-    }
-    if ((int) $d->adultes < 1) {
-        $erreur['adultes'] = 'Il faut au moins un adulte pour un séjour.';
-    }
-    if ((int) $d->enfants < 0) {
+   
     return [
         'id_bungalow' => (int) $d->id_bungalow,
         'nom_client' => trim((string) $d->nom_client),
@@ -73,23 +44,22 @@ function demande(): array
         'depart' => (string) $d->depart,
         'adultes' => (int) $d->adultes,
         'enfants' => (int) $d->enfants,
-
-        'message' => $erreur !== [] ? [
-            'type' => 'erreur',
-            'texte' => 'Des erreurs sont survenues dans le formulaire.'
-        ] : null
     ];
 }
 
-function verifierCapacite(int $id_bungalow, int $adultes, int $enfants): bool
+
+
+function verifierCapacite(PDO $db,int $id_bungalow, int $adultes, int $enfants): ?bool
 {
-    $db = Base::ouvrir();
-    $bungalow = $db->query('SELECT capacite FROM bungalow WHERE id = ?', $id_bungalow)->fetch();
-    if (!$bungalow) {
-        return false; // Bungalow non trouvé
+    $stmt = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
+    $stmt->execute([':id' => $id_bungalow]);
+    $capacite = $stmt->fetchColumn();
+
+    if ($capacite === false) {
+        return null; 
     }
-    $capacite = (int) $bungalow['capacite'];
-    return ($adultes + $enfants) <= $capacite;
+    $placesEnfants = intdiv(max(0, $enfants) + 1, 2);
+    return ($adultes + $placesEnfants) <= (int) $capacite;
 }
 
 /** Date du jour du formulaire (simulation). Par défaut : la vraie date du jour. */
@@ -99,8 +69,65 @@ function jourDuFormulaire(): string
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
+function validerDemandeNiveau1(PDO $db, array $saisie, string $jour): array
+{
+    $arrivee = $saisie['arrivee'];
+    $depart = $saisie['depart'];
+    $adultes = $saisie['adultes'];
+    $enfants = $saisie['enfants'];
+    $idBungalow = $saisie['id_bungalow'];
+
+    // R1 : vraies dates au format AAAA-MM-JJ -> si invalide, SEUL ce refus s'affiche
+    if (Dates::lire($arrivee) === null || Dates::lire($depart) === null) {
+        return [
+            'erreurs' => ['Dates invalides : utilisez de vraies dates au format AAAA-MM-JJ.'],
+            'dates_ok' => false,
+        ];
+    }
+
+    $erreursDates = [];
+    if (Dates::lire($jour) !== null && $arrivee < $jour) {
+        $erreursDates[] = 'La date d\'arrivée ne peut pas être dans le passé.';
+    }
+    if ($depart <= $arrivee) {
+        $erreursDates[] = 'La date de départ doit être strictement après la date d\'arrivée.';
+    }
+
+    if ($erreursDates !== []) {
+        return [
+            'erreurs' => $erreursDates,
+            'dates_ok' => false,
+        ];
+    }
+
+    // R3 & R4 : cumulables
+    $erreurs = [];
+    $nbNuits = Dates::ecartJours($arrivee, $depart);
+
+    if ($nbNuits > 30) {
+        $erreurs[] = 'Un séjour ne peut pas durer plus de 30 nuits.';
+    }
+    if ($adultes < 1) {
+        $erreurs[] = 'Il faut au moins un adulte.';
+    }
+    if ($enfants < 0) {
+        $erreurs[] = 'Le nombre d\'enfants ne peut pas être négatif.';
+    }
+
+    $capOk = verifierCapacite($db, $idBungalow, $adultes, $enfants);
+    if ($capOk === null) {
+        $erreurs[] = 'Bungalow inexistant.';
+    } elseif ($capOk === false) {
+        $erreurs[] = 'Capacité du bungalow dépassée.';
+    }
+
+    return [
+        'erreurs' => $erreurs,
+        'dates_ok' => true,
+    ];
+}
+
 Flight::route('GET /', fn() => page());
-Flight::route('POST /devis', fn () => page(['saisie' => demande()]));
 
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
@@ -109,17 +136,11 @@ Flight::route('POST /devis', function (): void {
     $db = Base::ouvrir();
     $saisie = demande();
     $jour = jourDuFormulaire();
-    $erreurs = [];
+    $validation = validerDemandeNiveau1($db, $saisie, $jour);
+    $erreurs = $validation['erreurs'];
 
-    $stmt = $db->prepare('SELECT id FROM bungalow WHERE id = :id');
-    $stmt->execute([':id' => $saisie['id_bungalow']]);
-    if (!$stmt->fetchColumn()) {
-        $erreurs[] = 'Bungalow inexistant.';
-    }
-
-    // TODO (Personne A) : valider R1, R3, R4 dans $erreurs.
-    // Si dates valides et pas d'erreurs bloquantes :
-    if ($erreurs === [] && $saisie['arrivee'] !== '' && $saisie['depart'] !== '' && $saisie['depart'] > $saisie['arrivee']) {
+    // R2 : uniquement si la demande est valide
+    if ($erreurs === [] && $validation['dates_ok']) {
         if (!Disponibilite::estDisponible($db, $saisie['id_bungalow'], $saisie['arrivee'], $saisie['depart'])) {
             $erreurs[] = 'Bungalow indisponible sur cette période.';
         }

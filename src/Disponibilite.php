@@ -7,7 +7,7 @@ class Disponibilite
     {
         $sql = ' SELECT COUNT(*)      FROM reservation   WHERE id_bungalow = :id_bungalow        AND statut = :statut  AND arrivee < :depart  AND depart > :arrivee ';
         if ($ignorerReservationId !== null) {
-            $sql .= ' AND id <> \:ignorer_id';
+            $sql .= ' AND id <> :ignorer_id';
         }
         $stmt = $db->prepare($sql);
         $stmt->bindValue(':id_bungalow', $idBungalow, PDO::PARAM_INT);
