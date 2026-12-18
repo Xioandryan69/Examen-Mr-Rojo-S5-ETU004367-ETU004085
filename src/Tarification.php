@@ -49,6 +49,28 @@ class Tarification
         }
         return 0;
     }
+
+    public static function calculerRemise(
+        int $sousTotal,
+        int $pctLongue,
+        int $pctFidelite
+    ): array {
+        if ($pctLongue === 0 && $pctFidelite === 0) {
+            return ['type' => 'aucune', 'pct' => 0, 'montant' => 0];
+        }
+
+        if ($pctLongue >= $pctFidelite) {
+            $type = 'longue_duree';
+            $pct = $pctLongue;
+        } else {
+            $type = 'fidelite';
+            $pct = $pctFidelite;
+        }
+
+        $montant = intdiv($sousTotal * $pct + 50, 100);
+
+        return ['type' => $type, 'pct' => $pct, 'montant' => $montant];
+    }
 }
 
 ?>
