@@ -8,6 +8,7 @@ use Bungalows\Base;
 use Bungalows\Disponibilite;
 use Bungalows\Dates;
 use Bungalows\Sejour;
+use Bungalows\Tarification;
 use PDO;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -36,7 +37,7 @@ function page(array $extra = []): void
 function demande(): array
 {
     $d = Flight::request()->data;
-   
+
     return [
         'id_bungalow' => (int) $d->id_bungalow,
         'nom_client' => trim((string) $d->nom_client),
@@ -50,14 +51,14 @@ function demande(): array
 
 
 
-function verifierCapacite(PDO $db,int $id_bungalow, int $adultes, int $enfants): ?bool
+function verifierCapacite(PDO $db, int $id_bungalow, int $adultes, int $enfants): ?bool
 {
     $stmt = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
     $stmt->execute([':id' => $id_bungalow]);
     $capacite = $stmt->fetchColumn();
 
     if ($capacite === false) {
-        return null; 
+        return null;
     }
     $placesEnfants = intdiv(max(0, $enfants) + 1, 2);
     return ($adultes + $placesEnfants) <= (int) $capacite;
@@ -160,7 +161,60 @@ Flight::route('POST /devis', function (): void {
             'detail' => [],
             'reservable' => false,
         ];
+    if ($erreurs === [] && $validation['dates_ok']) {
+        $stmt = $db->prepare('SELECT nom, prix_base FROM bungalow WHERE id = :id');
+        $stmt->execute([':id' => $saisie['id_bungalow']]);
+        $bungalow = $stmt->fetch();
 
+        if ($bungalow !== false) {
+            $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
+            $nbNuits = count($nuits);
+            $sousTotal = 0;
+            $detail = [];
+            $aHauteSaison = false;
+
+            foreach ($nuits as $nuit) {
+                if (Saison::coefficient($nuit) === 150) {
+                    $aHauteSaison = true;
+                }
+                $prixNuit = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
+                $sousTotal += $prixNuit;
+                $detail[] = [$nuit, $prixNuit];
+            }
+
+            $pctLongue = Tarification::pctLongueDuree($nbNuits);
+            $pctFidelite = $saisie['email'] !== ''
+                ? Tarification::pctFidelite($db, $saisie['email'], $jour, $aHauteSaison)
+                : 0;
+
+            $remise = Tarification::calculerRemise($sousTotal, $pctLongue, $pctFidelite);
+            $net = $sousTotal - $remise['montant'];
+            $taxe = Tarification::calculerTaxe($saisie['adultes'], $nbNuits);
+            $total = $net + $taxe;
+            $acompte = Tarification::calculerAcompte($net, $jour, $saisie['arrivee']);
+
+            $libelleRemise = match ($remise['type']) {
+                'longue_duree' => 'Remise longue durée (' . $remise['pct'] . ' %)',
+                'fidelite' => 'Remise fidélité (' . $remise['pct'] . ' %)',
+                default => 'Remise (aucune)',
+            };
+
+            $resultat = [
+                'erreurs' => [],
+                'lignes' => [
+                    ['Nombre de nuits', (string) $nbNuits],
+                    ['Sous-total', $sousTotal],
+                    [$libelleRemise, $remise['montant']],
+                    ['Net', $net],
+                    ['Taxe de séjour', $taxe],
+                    ['Total', $total],
+                    ['Acompte à verser', $acompte],
+                ],
+                'detail' => $detail,
+                'reservable' => true,
+            ];
+        }
+    }
     page([
         'saisie' => $saisie,
         'jour' => $jour,
