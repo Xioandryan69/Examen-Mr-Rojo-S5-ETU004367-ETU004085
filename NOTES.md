@@ -1,11 +1,9 @@
 # Notes du binôme
 
 **Binôme :** Prénom NOM (A) et Prénom NOM (B)
-**Groupe / classe :A** 
+**Groupe / classe :A**
 
 ## Répartition du travail
-
-
 
 | Niveau | Personne A (ETU004085)                      | Personne B (ETU004367)                                 |
 | ------ | ------------------------------------------- | ------------------------------------------------------ |
@@ -18,8 +16,6 @@
 Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 
 ## Cas limites repérés (au moins 5)
-
-
 
 | N° | Exigence | Cas limite                                                 | Décision prise                                                     | Comment vérifié                                              |
 | --- | -------- | ---------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -53,8 +49,6 @@ La haute saison est déterminée par la nuit d'arrivée seulement. La pénalité
 | 10/08/2027, haute saison      | 07/08/2027        |           3 | 100 % | 1 458 000 Ar |          0 Ar | 1 020 000 Ar |
 
 À vérifier également : identifiant inconnu, réservation déjà annulée et date d'annulation égale ou postérieure au départ doivent être refusés.
-
-## Réponses aux questions
 
 
 ## Réponses aux questions
