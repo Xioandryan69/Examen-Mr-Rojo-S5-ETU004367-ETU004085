@@ -24,6 +24,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 4   | 18/12 14h05             | 2      | Saison et coefficient (R5)    | f5951eb        | Cas R5 non exécutés : bornes à vérifier   | Coefficient par nuit selon le mois et le jour |
 | 5   | 18/12 14h11             | 2      | Majoration du week-end (R6)   | cbf2641        | À exécuter : Vanille 4/02, 5/02 et 16/07  | Calcul entier avec arrondi à l'ariary         |
 | 6   | 18/12 14h18             | 2      | Durée minimale du séjour (R7) | ea5a424        | À exécuter : 24→27/12, 14→16/07, 20→23/12 | Priorité Noël, puis haute saison, puis basse  |
+| 7   | 18/12 14h56             | 3      | Annulation et pénalités (R13–R14) | à renseigner après commit | Jeux d'annulation de l'énoncé à exécuter | Annulation logique, plafonds et arrondis |
 
 ## Relectures croisées
 

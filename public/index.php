@@ -7,6 +7,8 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\Disponibilite;
 use Bungalows\Dates;
+use Bungalows\ReservationService;
+use Bungalows\Saison;
 use Bungalows\Sejour;
 use Bungalows\Tarification;
 use PDO;
@@ -222,6 +224,38 @@ Flight::route('POST /devis', function (): void {
     ]);
 });
 //   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
+
+Flight::route('POST /annuler/@id', function ($id): void {
+    $jour = jourDuFormulaire();
+    $idReservation = filter_var((string) $id, FILTER_VALIDATE_INT);
+
+    if ($idReservation === false || $idReservation < 1) {
+        page([
+            'jour' => $jour,
+            'message' => ['type' => 'erreur', 'texte' => 'Identifiant de réservation invalide.'],
+        ]);
+        return;
+    }
+
+    try {
+        $annulation = ReservationService::annulerEnTransaction(Base::ouvrir(), $idReservation, $jour);
+        $message = sprintf(
+            'Réservation annulée. Pénalité (%d %%) : %d Ar ; remboursement : %d Ar ; reste dû : %d Ar.',
+            $annulation['pourcentage'],
+            $annulation['penalite'],
+            $annulation['remboursement'],
+            $annulation['reste_du']
+        );
+        page([
+            'jour' => $jour,
+            'message' => ['type' => 'ok', 'texte' => $message],
+        ]);
+    } catch (\DomainException | \InvalidArgumentException $e) {
+        page([
+            'jour' => $jour,
+            'message' => ['type' => 'erreur', 'texte' => $e->getMessage()],
+        ]);
+    }
+});
 
 Flight::start();

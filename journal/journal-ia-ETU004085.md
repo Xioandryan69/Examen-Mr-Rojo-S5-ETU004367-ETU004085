@@ -25,7 +25,8 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | 4 | 18/12 13h00 | Copilot SDK | Ajuster le commentaire sur le format de retour de `demande()` | Rejetée et annulée | La proposition `@return` a été annulée après correction de la demande | Aucun changement conservé, aucun commit | — |
 | 5 | 18/12 14h05 | Copilot SDK | Implémenter la détermination de la saison (R5) et noter le travail dans les journaux | Adaptée | Ajout de `Saison::coefficient()` et consignation dans les deux journaux | Analyse PHP sans erreur ; cas R5 non exécutés | f5951eb |
 | 6 | 18/12 14h11 | Copilot SDK | Implémenter le calcul du prix de nuit avec la majoration de week-end (R6) | Adaptée | Ajout de `Tarification::prixNuit()` et consignation dans les deux journaux | Diagnostics PHP sans problème ; exemples R6 calculés manuellement, non exécutés | cbf2641 |
-| 7 | 18/12 14h18 | Copilot SDK | Implémenter la durée minimale du séjour selon R7 et l'appliquer à la demande | Adaptée | Ajout de `Sejour::nuitsMinimales()` et contrôle dans `/devis` | `Sejour.php` sans problème ; diagnostics existants dans `index.php`, aucun sur le contrôle ajouté ; essais R7 non exécutés | à renseigner après commit |
+| 7 | 18/12 14h18 | Copilot SDK | Implémenter la durée minimale du séjour selon R7 et l'appliquer à la demande | Adaptée | Ajout de `Sejour::nuitsMinimales()` et contrôle dans `/devis` | `Sejour.php` sans problème ; diagnostics existants dans `index.php`, aucun sur le contrôle ajouté ; essais R7 non exécutés | ea5a424 |
+| 8 | 18/12 14h56 | Copilot SDK | Implémenter l'annulation selon R13 et ses seuils de haute saison (R14), avec table de décision | Adaptée | Ajout de l'annulation transactionnelle, route, table et cas d'essai dans NOTES.md | `ReservationService.php` sans problème ; `index.php` a seulement des diagnostics préexistants Flight/parenthèses ; essais non exécutés | à renseigner après commit |
 
 ## Bilan personnel (trois à cinq lignes)
 
